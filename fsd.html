@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Historical Monuments Quiz</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: #f0f0f0;
+      transition: background 0.5s ease-in-out;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      height: 100vh;
+      margin: 0;
+      color: #333;
+    }
+    .container {
+      text-align: center;
+    }
+    .welcome-screen, .quiz-container {
+      background: rgba(255,255,255,0.9);
+      padding: 30px;
+      border-radius: 15px;
+      width: 650px;
+      max-width: 95%;
+      box-shadow: 0px 4px 15px rgba(0,0,0,0.3);
+    }
+    h1 {
+      font-size: 40px;
+      margin-bottom: 20px;
+      color: #007bff;
+    }
+    h2 {
+      margin-bottom: 15px;
+    }
+    button {
+      margin-top: 20px;
+      padding: 12px 25px;
+      background: #007bff;
+      color: white;
+      font-size: 18px;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+    }
+    button:hover {
+      background: #0056b3;
+    }
+    .option {
+      margin: 10px 0;
+      padding: 12px;
+      background: #eee;
+      border-radius: 8px;
+      cursor: pointer;
+      display: block;
+      text-align: left;
+    }
+    .correct {
+      background: #c8f7c5 !important;
+      border: 2px solid green;
+    }
+    .wrong {
+      background: #f7c5c5 !important;
+      border: 2px solid red;
+    }
+    #result {
+      font-size: 20px;
+      font-weight: bold;
+      margin-top: 20px;
+      text-align: center;
+    }
+    #timer {
+      font-size: 22px;
+      font-weight: bold;
+      margin: 15px 0;
+      color: #ff4444;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <!-- Welcome Screen -->
+    <div class="welcome-screen" id="welcome">
+      <h1>HISTORICAL MONUMENTS - QUIZ</h1>
+      <p>Test your knowledge about famous monuments around the world!</p>
+      <button onclick="startQuiz()">Start Quiz</button>
+    </div>
+
+    <!-- Quiz -->
+    <div class="quiz-container" id="quiz" style="display:none;">
+      <h2 id="question">Question text</h2>
+      <div id="timer">⏳ Time Left: <span id="time">30</span>s</div>
+      <form id="quiz-form">
+        <div id="options"></div>
+      </form>
+      <button onclick="checkAnswer()">Submit</button>
+      <button onclick="nextQuestion()" id="nextBtn" style="display:none;">Next</button>
+      <div id="result"></div>
+    </div>
+  </div>
+
+  <!-- Loud Timer Sound -->
+  <audio id="countdownSound" src="https://www.soundjay.com/clock/sounds/clock-ticking-1.mp3"></audio>
+
+  <script>
+    // Questions + Background Colors
+    const quiz = [
+      {q: "Where is the Taj Mahal located?", options: ["Agra", "Delhi", "Jaipur", "Mumbai"], answer: "Agra", bg: "linear-gradient(135deg,#ffecd2,#fcb69f)"},
+      {q: "Which city is known for the Great Wall?", options: ["Beijing", "Shanghai", "Tokyo", "Seoul"], answer: "Beijing", bg: "linear-gradient(135deg,#89f7fe,#66a6ff)"},
+      {q: "Where is the Colosseum situated?", options: ["Rome", "Paris", "Athens", "Madrid"], answer: "Rome", bg: "linear-gradient(135deg,#fddb92,#d1fdff)"},
+      {q: "Machu Picchu is in which country?", options: ["Peru", "Brazil", "Mexico", "Chile"], answer: "Peru", bg: "linear-gradient(135deg,#cfd9df,#e2ebf0)"},
+      {q: "Where is the Eiffel Tower?", options: ["London", "Paris", "Rome", "Berlin"], answer: "Paris", bg: "linear-gradient(135deg,#fbc2eb,#a6c1ee)"}
+    ];
+
+    let index = 0, score = 0, timer, timeLeft = 30;
+
+    function startQuiz() {
+      index = 0;
+      score = 0;
+      document.getElementById("welcome").style.display = "none";
+      document.getElementById("quiz").style.display = "block";
+      showQuestion();
+    }
+
+    function showQuestion() {
+      document.body.style.background = quiz[index].bg; 
+      document.getElementById("question").innerHTML = quiz[index].q;
+      document.getElementById("options").innerHTML = quiz[index].options
+        .map(opt => 
+          `<label class='option'>
+            <input type="radio" name="answer" value="${opt}"> ${opt}
+          </label>`
+        ).join("");
+      document.getElementById("nextBtn").style.display = "none";
+      document.getElementById("result").innerHTML = "";
+      resetTimer();
+    }
+
+    function checkAnswer(timeout=false) {
+      clearInterval(timer);
+      const sound = document.getElementById("countdownSound");
+      sound.pause();  // stop alarm when submitted or time's up
+
+      const form = document.getElementById("quiz-form");
+      const selected = form.answer ? form.answer.value : null;
+
+      const options = document.querySelectorAll(".option");
+      options.forEach(opt => {
+        const input = opt.querySelector("input");
+        if (input.value === quiz[index].answer) {
+          opt.classList.add("correct");
+        }
+        if (input.checked && input.value !== quiz[index].answer) {
+          opt.classList.add("wrong");
+        }
+        input.disabled = true;
+      });
+
+      if (!timeout && selected === quiz[index].answer) {
+        score += 10;
+        document.getElementById("result").innerHTML = "✅ Yes, it's correct! You gained 10 marks.";
+      } else if (timeout) {
+        document.getElementById("result").innerHTML = "⏰ Time's up! The correct answer was: " + quiz[index].answer;
+      } else {
+        document.getElementById("result").innerHTML = "❌ It's wrong!";
+      }
+      document.getElementById("nextBtn").style.display = "inline-block";
+    }
+
+    function nextQuestion() {
+      index++;
+      if (index < quiz.length) {
+        showQuestion();
+      } else {
+        document.body.style.background = "linear-gradient(135deg,#84fab0,#8fd3f4)";
+        document.getElementById("quiz").innerHTML = 
+          `<h2>🎉 Quiz Completed!</h2>
+           <p>Your Final Score: <b>${score}/${quiz.length*10}</b></p>
+           <button onclick="restartQuiz()">Restart Quiz</button>`;
+      }
+    }
+
+    function resetTimer() {
+      clearInterval(timer);
+      timeLeft = 30;
+      document.getElementById("time").textContent = timeLeft;
+
+      // Play loud timer sound
+      const sound = document.getElementById("countdownSound");
+      sound.currentTime = 0;
+      sound.loop = true;   // keeps ringing until time's up
+      sound.play();
+
+      timer = setInterval(() => {
+        timeLeft--;
+        document.getElementById("time").textContent = timeLeft;
+        if (timeLeft <= 0) {
+          clearInterval(timer);
+          sound.pause(); // stop sound when timer ends
+          checkAnswer(true);
+        }
+      }, 1000);
+    }
+
+    function restartQuiz() {
+      document.body.style.background = "#f0f0f0"; 
+      document.getElementById("quiz").style.display = "none";
+      document.getElementById("welcome").style.display = "block";
+    }
+  </script>
+</body>
+</html>
